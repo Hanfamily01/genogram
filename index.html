@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>家系圖繪製工具</title>
-<meta name="description" content="用選項回答家庭關係，即時產生家系圖，並可儲存成圖片。">
+<meta name="description" content="用文字或選項描述家庭關係，即時產生家系圖，並可儲存成圖片。">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -20,8 +20,8 @@ button:disabled{opacity:.35;cursor:default}
 input:not([type=file]),select{width:100%;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><style>
-/* 一般網站版：沒有 Claude 連線，不顯示文字與語音判讀 */
-#talk>.q,#txt,#live,#talk>.ch,#res,#talk>.note{display:none!important}
+/* 一般網站版：文字由內建規則在裝置上判讀，不連線 */
+#mic,#live,#micnote{display:none!important}
 </style></head><body>
 <style>
 header{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:2px solid var(--ink)}
@@ -93,13 +93,13 @@ dialog .ch{justify-content:flex-end;margin-top:12px}
 <main>
 <section id="panel" aria-label="輸入">
 <div id="talk">
-<label class="q" for="txt">用文字或語音描述家庭</label>
+<label class="q" for="txt">用文字描述家庭</label>
 <textarea id="txt" autocomplete="off" rows="5" placeholder="例如：案主罹病。父母雙亡，本有三位姊姊亦已往生，有兩段婚姻，皆以離婚收場，未曾生育，也沒有其他親屬。"></textarea>
 <p id="live" class="note" hidden></p>
 <div class="ch"><button id="mic" hidden>開始語音輸入</button><button id="go" class="go">更新家系圖</button><button id="stop" hidden>停止</button></div>
 <p id="micnote" class="note">手機請點輸入框，再按鍵盤上的麥克風，就能用說的。</p>
 <div id="res" role="status"></div>
-<p class="note">按下更新時，這段文字和目前的家系圖會送給 Claude 分析，並使用你的 Claude 用量。</p>
+<p class="note">文字只在這台裝置上判讀，不會送出。請用簡單的句子，一句講一位或一組家人。</p>
 <details id="dd" open><summary>家系圖文字說明</summary><div><pre id="desc"></pre><button id="cpd">複製文字說明</button></div></details>
 </div>
 <div id="qs"></div>
@@ -339,7 +339,7 @@ function sec(id,t,sm,body){return`<details data-d="${id}" ${open[id]?'open':''}>
 const gate=()=>!S.sx&&P(S.c).sex==='u'&&Object.keys(S.p).length===1;
 function panel(){
  const G=gate();$('talk').hidden=G;
- if(G){$('txt').value=S.text||'';$('txt').dataset.c=S.c;$('qs').innerHTML=`<div id="gate"><h2>案主的性別是？</h2><div>${Object.keys(SEX).map(k=>`<button data-a="sex|${S.c}|${k}"><svg viewBox="-36 -36 72 72" width="64" height="64" aria-hidden="true"><path d="${{m:'M-23 -23H23V23H-23Z',f:'M0 -23A23 23 0 1 1 0 23A23 23 0 1 1 0 -23Z',u:'M0 -30L30 0 0 30 -30 0Z'}[k]}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>${SEX[k]}</button>`).join('')}</div><p class="note">選好後，就能開始填寫家庭關係。</p></div>`;return}
+ if(G){$('txt').value=S.text||'';$('txt').dataset.c=S.c;$('qs').innerHTML=`<div id="gate"><h2>案主的性別是？</h2><div>${Object.keys(SEX).map(k=>`<button data-a="sex|${S.c}|${k}"><svg viewBox="-36 -36 72 72" width="64" height="64" aria-hidden="true"><path d="${{m:'M-23 -23H23V23H-23Z',f:'M0 -23A23 23 0 1 1 0 23A23 23 0 1 1 0 -23Z',u:'M0 -30L30 0 0 30 -30 0Z'}[k]}" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>${SEX[k]}</button>`).join('')}</div><p class="note">選好後，就能開始描述家庭狀況。</p></div>`;return}
  const c=P(S.c),B=parOf('bio'),A=parOf('adopt'),sb=sibs(),by=(a,s)=>a.filter(i=>P(i).sex===s).length;
  const W={both:'父母雙方',f:'只有父親',m:'只有母親',none:'不標示'},WA={none:'沒有',both:'養父母雙方',f:'只有養父',m:'只有養母'};
  let h=`<p class="note" style="margin-top:12px">不會儲存任何資料，關閉或重新整理後就會清除。離開前請先儲存圖片。</p>`;
@@ -440,7 +440,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 let typing;
 document.addEventListener('focusin',e=>{typing=null});
 document.addEventListener('input',e=>{const d=e.target.dataset.i;if(!d)return;if(typing!==d){mark();typing=d;$('undo').disabled=false;$('redo').disabled=true}
- const[k,i,f]=d.split('|'),v=e.target.value;k==='p'?P(i)[f]=v:U(i)[f]=v;paint()});
+ const[k,i,f]=d.split('|'),v=e.target.value;k==='p'?(P(i)[f]=v,f==='n'&&(delete P(i).au,delete P(i).of)):U(i)[f]=v;paint()});
 document.addEventListener('change',e=>{if(e.target.dataset.i)setTimeout(()=>render(),200);});
 $('panel').addEventListener('toggle',e=>{if(e.target.dataset.d)open[e.target.dataset.d]=e.target.open},true);
 function reset(){sel=null;undo=[];redo=[];auto=true;ctl?.abort();say('');clean();render(true);$('panel').scrollTop=0}
@@ -564,6 +564,168 @@ function apply(d,map,um){
  arr(d.remove).forEach(x=>{const i=at(x);if(i&&i!==S.c)drop(i)});
  Object.values(S.p).forEach(p=>{if(p.dead)p.home=0});
  if(Object.values(S.p).some(p=>p.home&&p.id!==S.c)){P(S.c).home=1;S.solo=0}else if(typeof d.alone==='boolean')S.solo=d.alone?1:0}
+/* ---------- 內建規則判讀（不連網，全部在這台裝置上完成） ---------- */
+const CN='零一二三四五六七八九',num=s=>{if(/^\d+$/.test(s))return+s;s=s.replace(/[兩倆]/g,'二');const m=s.match(/^(.?)十(.?)$/);return m?(m[1]?CN.indexOf(m[1]):1)*10+(m[2]?CN.indexOf(m[2]):0):CN.indexOf(s)};
+const NU='(?:\\d+|[一二兩三四五六七八九]?十[一二三四五六七八九]?|[一二兩三四五六七八九])';
+const OR={大:0,長:0,次:1,二:1,三:2,四:3,五:4,六:5,小:-1,么:-1};
+const SICK='罹患|患有|罹病|生病|中風|失智症?|[\\u4e00-\\u9fff]{0,2}癌症?|糖尿病|高血壓|心臟病|腎臟病|洗腎|臥床|癱瘓|帕金森氏?症?|憂鬱症?|躁鬱症?|思覺失調症?|精神疾病|精神障礙|身心障礙|智能障礙|肢體障礙|聽障|視障|失能|慢性病|重病|重大疾病|功能不全|行動不便|身體不好|領有身障手冊';
+// 語詞表：由上往下比對，長的、否定的放前面
+const LEX=[
+ ['no','(?:沒有?|無)(?:其他|其它|別的)(?:親屬|親人|家屬|家人|親戚)'],
+ ['house','三代同堂|全家(?:人)?(?:都|皆)?(?:一起|同)?(?:居)?住(?:在?一起)?'],
+ ['skip','(?:目前)?(?:未婚|單身|沒有?結婚|沒有?結過婚|未曾結婚)'],
+ ['barren','(?:未曾|沒有?|從未|未)生育(?:過)?(?:子女|小孩|孩子)?|(?:沒有?|無|未有)(?:生)?(?:子女|小孩|孩子|兒女)|膝下無子'],
+ ['alone','獨自?居住?|獨居|(?:自己|獨自|一個)(?:一?個?人)?(?:居)?住'],
+ ['away','(?:沒有?|未|不)(?:在)?(?:一起|同)住|住在?外面|住外地|搬出去'],
+ ['neg','(?:沒有?|無|未|不是|並未|不)(?=(?:'+SICK+'|離婚|離家|入獄|過世|往生|去世))'],
+ ['home','(?:目前)?(?:一起|共同)(?:居)?住|同住|住在?一起|同居住|住(?=$)'],
+ ['marr','(?:'+NU+')(?:段|次)(?:的)?(?:婚姻|婚)|結過?(?:婚)?(?:'+NU+')次婚?|離過?(?:婚)?(?:'+NU+')次婚?|(?:'+NU+')度離婚'],
+ ['dead','雙亡|雙歿|(?:都|皆|均|已經?)?(?:過世|往生|去世|死亡|病逝|逝世|離世|身亡|亡故|不在了|不在世|走了|歿|亡)'],
+ ['jail','入獄|服刑中?|坐牢|在監|被關|入監|在獄中'],
+ ['left','離家(?:出走)?'],
+ ['remar','再婚|再嫁|再娶|改嫁'],
+ ['widow','喪偶|守寡|喪夫|喪妻'],
+ ['div','(?:以)?(?:離婚|離異|離緣)(?:收場|結束)?'],['sep','分居'],['coh','同居(?!人|伴侶|男|女)|未婚同居'],['wed','已婚|結婚'],
+ ['out','出養|送養|送給?別?人養?'],
+ ['homo','同性戀|同志'],['bi','雙性戀'],['preg','懷孕中?|有孕|待產'],
+ ['age','(?:'+NU+')歲'],
+ ['sick',SICK],
+ ['self','案主|個案|本人'],
+ ['kids2','(?:'+NU+')(?:男|子|兒)(?:、|和|與)?(?:'+NU+')女|(?:'+NU+')女(?:、|和|與)?(?:'+NU+')(?:男|子|兒)|一對(?:兒女|子女)'],
+ ['kn','(?:'+NU+')(?:子|女)(?!兒|婿|友|婿)'],
+ ['apar','養父母'],['afa','養父'],['amo','養母'],['sfa','繼父'],['smo','繼母'],
+ ['mgp','外祖父母|外公外婆'],['mgf','外祖父|外公'],['mgm','外祖母|外婆|外嬤'],['pgp','祖父母|爺爺奶奶|阿公阿嬤'],['pgf','祖父|爺爺|阿公'],['pgm','祖母|奶奶|阿嬤'],
+ ['lpar','公婆|岳父母|岳父岳母'],['lfa','公公|岳父|丈人'],['lmo','婆婆|岳母|丈母娘'],
+ ['par','父母親?|爸爸?媽媽?|雙親'],['fa','父親|爸爸|爸|父'],['mo','母親|媽媽|媽|母'],
+ ['nth','第(?:'+NU+')(?:任|段)(?:的)?(?:前)?(?:丈夫|先生|老公|妻子|太太|老婆|夫|妻|配偶|伴侶|婚姻)?'],
+ ['ex','前夫|前妻|前任|前配偶'],['sps','丈夫|先生|老公|妻子|太太|老婆|配偶'],['cop','同居(?:人|伴侶|男友|女友)|男友|女友|男朋友|女朋友|伴侶'],
+ ['bw','[大二三四五小]?(?:嫂嫂|嫂子|嫂)|弟媳婦?|弟妹(?!妹)'],['sh','[大二三四五小]?(?:姊夫|姐夫|妹夫)'],['cw','[大二三小]?(?:媳婦|女婿)'],
+ ['il','大伯|小叔|大姑|小姑|大舅子|小舅子|大姨子|小姨子'],
+ ['eb','(?:[大二三四五六]哥|長兄|哥哥|兄長|哥|兄(?!弟))'],['es','(?:[大二三四五六][姊姐]|[姊姐][姊姐]|[姊姐](?!妹))'],['yb','(?:[大二三四五六小么]弟|弟弟|弟)'],['ys','(?:[大二三四五六小么]妹|妹妹|妹)'],
+ ['askid','養子|養女|(?:領養|收養)的?(?:兒子|女兒|孩子)'],
+ ['son','[大長次二三四五小么]?兒子|[長次三]子|么兒'],['dau','[大長次二三四五小么]?女兒|[長次三]女|么女'],['kid','孩子|小孩|子女|兒女|寶寶'],['old','老[大二三四五么]'],
+ ['they','他們|她們|他|她'],
+ ['sexm','男性'],['sexf','女性'],
+ ['num','(?:'+NU+')(?:個|位|名)(?:人)?'],
+ ['has','育有|生有|生下|生了|生育|有|生|育'],['of','的'],['and','、|和|與|跟|及|還有|以及'],
+ ['fill','(?:兩個?人|夫妻倆?|夫婦|扶養|撫養|家庭|成員|本來?|原本|目前|現在|現|已經?|也|亦|都|皆|均|全部?|各|且|而|又|則|並|但|曾經?|是|在|了|過|中|為|再|另外?|其中|家中|家裡|裡|還|人|後|因|因為|多年|一起|很|被|住|相繼|陸續|先後|早已?|只|剩)'],
+].map(([k,r])=>[k,new RegExp('^(?:'+r+')')]);
+const ENTS=new Set('self kn apar afa amo sfa smo mgp mgf mgm pgp pgf pgm lpar lfa lmo par fa mo nth ex sps cop bw sh cw il eb es yb ys askid son dau kid old kids2 they'.split(' '));
+const PRED=new Set('dead out jail left homo bi preg age sick home away div sep coh wed remar widow barren alone'.split(' '));
+function lexer(s){const t=[];let bad='',miss=[];while(s){let hit;for(const[k,r]of LEX){const m=s.match(r);if(m&&m[0]){hit={k,s:m[0]};break}}
+  if(hit){if(bad)miss.push(bad);bad='';if(hit.k!=='fill'){if(hit.k==='sick'){const z=s.slice(hit.s.length);hit.note=/^(罹患|患有)$/.test(hit.s)?(z.match(/^[\u4e00-\u9fff]{1,6}/)||[''])[0].replace(/(?:的|並|且|和|與|跟|目前|同住).*$/,''):/罹病|生病/.test(hit.s)?'':hit.s;if(/^(罹患|患有)$/.test(hit.s))hit.s+=hit.note}t.push(hit)}s=s.slice(hit.s.length)}
+  else{bad+=s[0];s=s.slice(1)}}if(bad)miss.push(bad);return{t,miss:miss.filter(x=>x.length>1||/[離婚死病養嫁娶棄逃打毒酒獄殘]/.test(x))}}
+function rules(text){
+ const C=S.c,un=[],asks=[],used={},intro={};const fixed=new Set();let marr=null,subj=[C],last=[C],lastObj=false;
+ const kidU=i=>{const w=wedsOf(i);return w.at(-1)||unionsOf(i)[0]||mkU([i])};
+ const sibU=i=>{let u=pick(i,'bio')||pick(i,'adopt');if(!u){u=mkU([]);u.k.push({id:i,t:'bio'})}return u};
+ const sib=(b,k)=>{const u=pick(b,'bio')||pick(b,'adopt');if(!u)return[];const a=u.k.map(x=>x.id),j=a.indexOf(b);return(k[0]==='e'?a.slice(0,j):a.slice(j+1)).filter(i=>P(i).sex===(k[1]==='b'?'m':'f'))};
+ const kidsOf=b=>unionsOf(b).flatMap(u=>u.k.map(k=>k.id));
+ // 依人數與長幼補上稱呼
+ function names(){const seq=['大','二','三','四','五','六','七','八'],done=new Set();
+ Object.values(S.p).filter(p=>p.au).forEach(p=>{const key=p.b+p.kd+p.sex;if(done.has(key))return;done.add(key);if(!P(p.b))return;
+  const f=pre(p.b);if(p.kd==='c'||p.kd==='a'){const L=kidsOf(p.b).filter(i=>P(i).sex===p.sex&&!P(i).preg),z={m:'兒子',f:'女兒',u:''}[p.sex];L.forEach((i,j)=>{if(P(i).au)P(i).n=f+(p.kd==='a'?(L.length>1?seq[j]:'')+{m:'養子',f:'養女',u:'養子女'}[p.sex]:L.length<2?z||'孩子':z?(L.length===2&&j===1?'小':seq[j])+z:'老'+seq[j])})}
+  else{const L=sib(p.b,p.kd),z={eb:'哥',es:'姊',yb:'弟',ys:'妹'}[p.kd];L.forEach((i,j)=>{if(P(i).au)P(i).n=f+(L.length<2?z+z:(p.kd[0]==='y'&&j===L.length-1?'小':seq[j])+z)})}});
+ // 手足與子女的配偶
+ Object.values(S.p).filter(p=>p.of&&P(p.of)).forEach(p=>{const b=P(p.of),u=S.u.find(u=>u.m.includes(p.id)&&u.m.includes(p.of)),q=/的/.test(b.n)?'':(b.n.match(/^([大二三四五小]?)(哥哥|哥|弟弟|弟|姊姊|姊|妹妹|妹|兒子|女兒)$/)||''),kin=q?q[1]+{哥哥:'嫂嫂',哥:'嫂',弟弟:'弟媳',弟:'弟媳',姊姊:'姊夫',姊:'姊夫',妹妹:'妹夫',妹:'妹夫',兒子:'媳婦',女兒:'女婿'}[q[2]]:b.n+'的配偶';p.n=u?.s==='divorced'?(q?'前'+kin:b.n+'的前配偶'):kin})}
+ const nw=(sex,n,o)=>{const i=mk(sex,n);P(i).au=1;P(i).b=o;return i};
+ const pre=b=>b===C?'':P(b).n+'的';
+ const mateNew=(b,st)=>{names();const i=addMate(b,st);if(b!==C)P(i).of=b;return i};
+ const blood=b=>{if(linksOf(b).length||b===C)return b;const m=mates(b);return m.includes(C)?C:m.find(i=>linksOf(i).length)||b};
+ const mates=b=>wedsOf(b).map(u=>mate(u,b));
+ const wantSex=b=>P(b).or==='homo'?P(b).sex:flip(P(b).sex);
+ const ensMate=(b,s='married')=>{const m=mates(b).at(-1);return m||mateNew(b,s)};
+ const parOf=(b,t,sx)=>{let u=pick(b,t);if(!u){u=mkU([]);u.k.push({id:b,t})}let i=u.m.find(x=>P(x).sex===sx);if(!i){i=mk(sx,pre(b)+(t==='adopt'?{m:'養父',f:'養母'}:{m:'父親',f:'母親'})[sx]);sx==='m'?u.m.unshift(i):u.m.push(i)}return i};
+ const ord=s=>{const m=s.match(/^[大長次二三四五六小么]/);return m?OR[m[0]]:null};
+ // 取得或建立親屬
+ function group(list,add,key,n,o,s){
+  if(o!==null&&o!==undefined){const L=list(),nmx=L.find(i=>P(i).n.endsWith(s));if(nmx)return[nmx];const x=o<0?(L.length>1?L.at(-1):null):L[o];if(x)return[x];if(o<0&&L.length===1)return[L[0]];const i=add();P(i).n=P(i).n.replace(/[^的]*$/,s);delete P(i).au;return[i]}
+  if(!n){const L=list();if(L.length)return L;return[add()]}
+  const a=used[key]||0;used[key]=a+n;let L=list();while(L.length<a+n){add();L=list()}return L.slice(a,a+n)}
+ const addSib=(b,k)=>{const u=sibU(b),i=nw(k[1]==='b'?'m':'f','',b),j=u.k.findIndex(x=>x.id===b);P(i).kd=k;k[0]==='e'?u.k.splice(j,0,{id:i,t:'bio'}):u.k.push({id:i,t:'bio'});return i};
+ function get(tk,b,n,pt){const k=tk.k,s=tk.s,o=ord(s),wife=m=>P(m)?.sex==='f';
+  switch(k){
+  case'self':return[C];case'they':return last;
+  case'par':return[parOf(b,'bio','m'),parOf(b,'bio','f')];case'fa':return[parOf(b,'bio','m')];case'mo':return[parOf(b,'bio','f')];
+  case'apar':return[parOf(b,'adopt','m'),parOf(b,'adopt','f')];case'afa':return[parOf(b,'adopt','m')];case'amo':return[parOf(b,'adopt','f')];
+  case'sfa':case'smo':{const p=parOf(b,'bio',k==='sfa'?'f':'m'),main=pick(b,'bio'),x=wedsOf(p).find(u=>u!==main);if(x)return[mate(x,p)];return[step(p,b,main)]}
+  case'pgp':case'mgp':{const p=parOf(b,'bio',k==='pgp'?'m':'f');return['m','f'].map(x=>gp(p,x,k))}
+  case'pgf':case'mgf':case'pgm':case'mgm':return[gp(parOf(b,'bio',k[0]==='p'?'m':'f'),k[2]==='f'?'m':'f',k)];
+  case'lpar':case'lfa':case'lmo':{if(P(b).sex==='u'&&!mates(b).length)un.push(`「${s}」需要先知道${nm(b)}的性別`);const m=ensMate(b),h=!wife(m);return(k==='lpar'?['m','f']:[k==='lfa'?'m':'f']).map(x=>{const i=parOf(m,'bio',x);if(b===C)P(i).n=h?{m:'公公',f:'婆婆'}[x]:{m:'岳父',f:'岳母'}[x];return i})}
+  case'ex':case'sps':case'cop':{const st=k==='ex'?'divorced':k==='sps'?'married':'cohabit',L=()=>wedsOf(b).filter(u=>k==='ex'?u.s==='divorced':u.s!=='divorced').map(u=>mate(u,b));const g=group(L,()=>{const i=mateNew(b,st);if(st==='divorced'){const w=wedsOf(b),o=w.map(u=>u.o).filter(Boolean),u=w.find(u=>mate(u,b)===i);if(o.length)u.o=Math.min(...o)-.5}delete P(i).of;const sx=/妻|太太|老婆|女友|女朋友/.test(s)?'f':/夫|先生|老公|男友|男朋友/.test(s)?'m':0;if(sx)P(i).sex=sx;P(i).n=pre(b)+(k==='cop'?s:/配偶|前任/.test(s)?P(i).n.split('的').at(-1):s);return i},b+k,n,null,s);return g}
+  case'nth':{const j=num(s.match(new RegExp(NU))[0])-1;while(mates(b).length<=j){const u0=wedsOf(b),i=mateNew(b,'divorced');wedsOf(b).forEach((u,q)=>u.o=q+1);nameMates(b)}const u=wedsOf(b)[j];if(/前/.test(s)){u.s='divorced';fixed.add(u)}nameMates(b);return[mate(u,b)]}
+  case'il':{const m=ensMate(b),q={大伯:'eb',小叔:'yb',大姑:'es',小姑:'ys',大舅子:'eb',小舅子:'yb',大姨子:'es',小姨子:'ys'}[s];return group(()=>sib(m,q),()=>{const i=addSib(m,q);P(i).n=s;delete P(i).au;return i},m+q,n,null,s)}
+  case'bw':case'sh':case'cw':{const q=k==='cw'?(/媳/.test(s)?'son':'dau'):k==='bw'?(/嫂/.test(s)?'eb':'yb'):/妹/.test(s)?'ys':'es',pf=/^[大二三四五小]/.test(s)?s[0]:'',t={eb:pf?pf+'哥':'哥哥',yb:pf?pf+'弟':'弟弟',es:pf?pf+'姊':'姊姊',ys:pf?pf+'妹':'妹妹',son:pf+'兒子',dau:pf+'女兒'}[q];const w=get({k:q,s:t},b,0);if(w.length>1&&!pf)un.push(`「${s}」是哪一位的配偶`);const i=w[0],had=mates(i).length,m=ensMate(i);if(!had){P(m).n=s;delete P(m).of}return[m]}
+  case'eb':case'es':case'yb':case'ys':{const t=s.replace(/姐/g,'姊');return group(()=>sib(b,k),()=>addSib(b,k),b+k,n,/^[大二三四五六小么]/.test(t)?ord(t):null,t)}
+  case'askid':case'son':case'dau':case'kid':{const ad=k==='askid',sx=/女兒|女$/.test(s)&&!/子女|兒女/.test(s)?'f':/兒子|子$|么兒/.test(s)&&!/孩子/.test(s)?'m':'u',us=()=>pt?[S.u.find(u=>u.m.includes(b)&&u.m.includes(pt))||kidU(b)]:unionsOf(b),L=()=>us().flatMap(u=>u.k.filter(x=>(sx==='u'||P(x.id).sex===sx)&&(!ad||x.t==='adopt')&&!P(x.id).preg).map(x=>x.id));
+    const w=wedsOf(b);if(!pt&&w.length>1&&!L().length)un.push(`${nm(b)}的子女是和哪一任生的`);
+    if(sx==='u'&&!L().length)un.push(`${b===C?'':nm(b)+'的'}孩子的性別`);
+    return group(L,()=>{const i=nw(sx,'',blood(b));P(i).kd=ad?'a':'c';us()[0]||mkU([b]);(pt?us()[0]:kidU(b)).k.push({id:i,t:ad?'adopt':'bio'});(pt?us()[0]:kidU(b)).none=0;return i},b+sx+(pt||'')+ad,n,/^[大長次二三四五小么](?:兒子|女兒|子|女)$/.test(s)?o:null,s)}
+  case'old':{const L=kidsOf(b),x=o=>s[1]==='么'?L.at(-1):L[{大:0,二:1,三:2,四:3,五:4}[s[1]]];return x()?[x()]:[]}
+  case'kids2':{let a=1,f=1,first='m';const m=[...s.matchAll(new RegExp('('+NU+')(男|子|兒|女)','g'))];if(!/一對/.test(s)){first=m[0][2]==='女'?'f':'m';m.forEach(x=>x[2]==='女'?f=num(x[1]):a=num(x[1]))}const A=()=>get({k:'son',s:'兒子'},b,a,pt),F=()=>get({k:'dau',s:'女兒'},b,f,pt);return first==='m'?[...A(),...F()]:[...F(),...A()]}
+  }return[]}
+ const gp=(p,x,k)=>{const i=parOf(p,'bio',x);if(P(i).n.includes('的'))P(i).n=(k[0]==='p'?{m:'祖父',f:'祖母'}:{m:'外祖父',f:'外祖母'})[x];return i};
+ const step=(p,b,main)=>{const o=main&&mate(main,p),i=mk(flip(P(p).sex),P(p).sex==='f'?'繼父':'繼母'),u=mkU(P(p).sex==='f'?[i,p]:[p,i]);if(main)main.o=1;u.o=2;if(o&&!P(o).dead&&main.s==='married'){main.s='divorced';un.push(`父母是離婚，還是${nm(o)}已過世`)}return i};
+ const nameMates=b=>{const w=wedsOf(b);if(w.length>1)w.forEach((u,j)=>{const m=P(mate(u,b));if(b!==C&&main0(b))return;delete m.of;m.n=pre(b)+`第${CN[j+1]}任`+(u.s==='divorced'?'前':'')+({m:u.s==='divorced'?'夫':'丈夫',f:u.s==='divorced'?'妻':'妻子',u:'配偶'})[m.sex]})};
+ const main0=b=>!!pick(C,'bio')?.m.includes(b);
+ const relatedKid=(a,b)=>kidsOf(a).includes(b);
+ const elder=i=>['bio','adopt'].some(t=>pick(C,t)?.m.includes(i))||!!P(i)&&S.u.some(u=>u.m.includes(i)&&u.k.some(k=>pick(C,'bio')?.m.includes(k.id)));
+ function wed(ids,s){
+  if(ids.length===2){const u=S.u.find(u=>ids.every(i=>u.m.includes(i)));if(u){u.s=s;return}}
+  ids.forEach(i=>{const w=wedsOf(i);if(!w.length){mateNew(i,s);nameMates(i)}else if(s==='married'&&w.some(u=>u.s!=='divorced'))return;else{const u=w.at(-1);if(s==='divorced'&&w.length>1&&!marr)un.push(`${nm(i)}離婚的是哪一段婚姻`);u.s=s;fixed.add(u);const m=P(mate(u,i));if(s==='divorced')m.n=m.n.replace(/(^|的)(丈夫|先生|老公|配偶|妻子|太太|老婆)$/,(x,a,c)=>a+(m.sex==='m'?'前夫':m.sex==='f'?'前妻':'前配偶'))}})}
+ function act(p,ids){const each=f=>ids.forEach(i=>f(P(i),i));switch(p.k){
+  case'out':each((x,i)=>linksOf(i).forEach(l=>l.k.t='out'));break;
+  case'dead':each((x,i)=>{x.dead=1;x.home=0;wedsOf(i).forEach(u=>fixed.add(u))});break;case'jail':case'left':each(x=>x[p.k]=1);break;
+  case'sick':each(x=>{x.sick=1;if(p.note&&!(x.note||'').includes(p.note))x.note=[x.note,p.note].filter(Boolean).join('、').slice(0,30)});break;
+  case'homo':case'bi':each(x=>x.or=p.k);break;case'age':each(x=>x.age=String(num(p.s.slice(0,-1))));break;
+  case'away':each(x=>x.home=0);break;
+  case'preg':each((x,i)=>{if(!kidsOf(i).some(k=>P(k).preg)){const u=kidU(i);addKid(u,'u','preg')}});break;
+  case'div':case'sep':case'coh':case'wed':{const s={div:'divorced',sep:'separated',coh:'cohabit',wed:'married'}[p.k];if(marr&&!p.own){marr.forEach(u=>u.s=s);nameMates(marr.b);marr.done=1}else wed(ids,s);break}
+  case'widow':each((x,i)=>{P(ensMate(i)).dead=1});break;
+  case'remar':each((x,i)=>{const main=pick(C,'bio');if(main?.m.includes(i)){if(!wedsOf(i).some(u=>u!==main))step(i,C,main)}else{const w=wedsOf(i);if(!w.length){mateNew(i,'divorced')}const u0=wedsOf(i);if(u0.length<2){if(u0[0].s==='married'&&!P(mate(u0[0],i)).dead)u0[0].s='divorced';mateNew(i,'married');wedsOf(i).forEach((u,j)=>u.o=j+1);nameMates(i)}}});break;
+  case'barren':each((x,i)=>unionsOf(i).forEach(u=>{if(!u.k.length)u.none=u.none||2}));break;
+  case'alone':S.solo=1;Object.values(S.p).forEach(x=>x.home=0);break}}
+ text.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/\s*\n\s*/g,'。').replace(/\s+/g,'').split(/[。；;!！?？]/).forEach(sen=>{
+  subj=[C];marr=null;lastObj=false;
+  sen.split(/[，,：:]/).filter(Boolean).forEach(cl=>{
+   const{t,miss}=lexer(cl);miss.forEach(m=>/^(收養|領養)$/.test(m)&&/養父|養母/.test(cl)||un.push(`看不懂「${m}」（${cl}）`));
+   let cur=[],base=null,n=0,has=false,wth=false,attrs=[],closed=false,pt=null,hv=null,dist=0,neg=false,firstSubj=null,any=false;
+   const single=()=>subj.length===1&&subj[0]!==C&&!elder(subj[0])?subj[0]:C;
+   for(let j=0;j<t.length;j++){const x=t[j],nx=t[j+1],nx2=t[j+2];
+    if(x.k==='num'){n=num(x.s.match(new RegExp('^'+NU))[0]);continue}
+    if(x.k==='neg'){neg=true;continue}
+    if(x.k==='and'){if(!cur.length||closed){wth=true}else x.mid=true;if(cur.length&&!closed&&/與|跟|和/.test(x.s))wth='mid';closed=false;continue}
+    if(x.k==='of')continue;
+    if(x.k==='no'){const o=Object.values(S.p).filter(p=>p.id!==C&&!p.dead&&!unionsOf(p.id).some(u=>u.s==='divorced'&&u.m.includes(C)));if(!o.length){S.solo=1;un.push('案主目前是否獨居')}continue}
+    if(x.k==='skip')continue;if(x.k==='house'){un.push('同住的有哪些人，請在「同住的人」勾選');continue}
+    if(x.k==='sexm'||x.k==='sexf'){(cur.length?cur:subj).forEach(i=>P(i).sex=x.k[3]);continue}
+    if(x.k==='marr'){const b=base??(cur.length===1?cur[0]:single()),c=num(x.s.match(new RegExp(NU))[0]);const alld=/離/.test(x.s);let mk1=false;while(wedsOf(b).length<c){mateNew(b,'divorced');wedsOf(b).forEach((u,q)=>u.o=q+1);mk1=true}marr=wedsOf(b).slice(0,c);marr.b=b;intro.mar=b;if(alld){marr.forEach(u=>{u.s='divorced';fixed.add(u)})}else if(mk1)marr.at(-1).s='married';nameMates(b);base=null;marr.un=`${nm(b)}每段婚姻目前的狀態`;subj=last=[b];cur=[];has=false;n=0;continue}
+    if(x.k==='has'){if(cur.length){if(wth===true||wth==='mid'){const q=cur.at(-1);pt=q;hv=wth==='mid'?cur[0]:single();if(!S.u.some(u=>u.m.includes(hv)&&u.m.includes(q)))pt=null}else if(cur.length===1)hv=cur[0];else{const u=S.u.find(u=>cur.length===2&&cur.every(i=>u.m.includes(i)));if(u){hv=u.m[0];pt=u.m[1]}else hv=cur[0]}}
+      if(hv&&!pt&&t[j-1]?.k==='nth'){const b=t[j-1].b;pt=hv;hv=b}
+      if(hv)firstSubj=[hv];has=true;cur=[];closed=false;wth=false;continue}
+    if(ENTS.has(x.k)){any=true;
+      const cat=/^(eb|es|yb|ys)$/.test(x.k)?'sib':/^(son|dau|kid|old|askid|kids2|kn)$/.test(x.k)?'kid':'',poss=nx?.k==='of'&&nx2&&(ENTS.has(nx2.k)||nx2.k==='num')&&!PRED.has(nx2.k)||/^(self|sps|cop|ex|eb|es|yb|ys|il|lfa|lmo)$/.test(x.k)&&nx&&/^(sps|cop|ex|nth|eb|es|yb|ys|son|dau|kid|kids2|askid|par|fa|mo|marr)$/.test(nx.k)&&cl.includes(x.s+nx.s)&&(x.k==='self'||/^(son|dau|kid|kids2)$/.test(nx.k));
+      let b=base;if(b===null){if(has){b=hv??((cat==='kid'||/^(ex|sps|cop|nth)$/.test(x.k))?single():C)}else if(cat&&intro[cat]&&intro[cat]!==C&&!n){const q=intro[cat];b=(cat==='sib'?sib(q,x.k):kidsOf(q)).length?q:C}else b=x.k==='nth'?intro.mar??C:C}
+      if(cat==='kid'&&blood(b)!==b){pt=pt||b;b=blood(b)}if(cat)intro[cat]=b;x.b=b;if(x.k==='kn'){n=num(x.s.slice(0,-1));if(has){x.k=/女/.test(x.s)?'dau':'son';x.s=x.k==='son'?'兒子':'女兒'}else{const w=/女/.test(x.s);x.k=w?'dau':'son';x.s=CN[n]+(w?'女兒':'兒子');n=0}}
+      const ids=get(x,b,n,pt);if(!ids.length)un.push(`看不懂「${x.s}」指的是誰`);n=0;
+      if(poss&&ids.length){base=ids[0];any=true;if(ids.length>1&&!/^(par|apar|lpar)$/.test(x.k))un.push(`「${x.s}」有好幾位，不確定指哪一位`);continue}
+      names();base=null;attrs.forEach(p=>act(p,ids));attrs=[];if(closed){cur=[];closed=false}cur.push(...ids);if(has&&!hv)hv=b;continue}
+    if(PRED.has(x.k)){if(neg){neg=false;continue}
+      const nextEnt=nx&&(nx.k==='of'&&nx2&&(ENTS.has(nx2.k)||nx2.k==='num'));
+      if(nextEnt){attrs.push(x);j++;continue}
+      if(x.k==='age'&&n&&(!cur.length||cur.length>1)){const g=(cur.length?cur:last).slice(dist,dist+n);if(g.length)act(x,g);dist+=n;n=0;continue}
+      if(x.k==='home'){let g=cur.length?cur:(last.includes(C)?[]:last);const wc=g.includes(C)||wth===true||!cur.length;g=g.filter(i=>i!==C&&!P(i).dead);if(g.length){g.forEach(i=>P(i).home=1);P(C).home=1;S.solo=0;if(!wc&&cur.length&&!(wth==='mid'&&cur.includes(C)))un.push(`${g.map(nm).join('、')}是否與案主同住`)}
+        if(wth===true&&subj[0]!==C&&!cur.includes(C))0;if(cur.includes(C)&&!g.length)last.filter(i=>i!==C&&!P(i).dead).forEach(i=>{P(i).home=1;P(C).home=1;S.solo=0});closed=true;continue}
+      let g=cur;x.own=cur.length>0;if(!g.length){if(/^(div|sep|coh|wed|remar|widow|barren|preg|alone)$/.test(x.k))g=last.length===1&&last[0]!==C&&!relatedKid(subj[0],last[0])?last:subj.length===1?subj:last.length===2&&/div|sep/.test(x.k)?last:[C];else g=last}
+      if(x.k==='barren'&&!cur.length)g=[subj.length===1?single():C];
+      if(cur.length&&wth===true&&/div|sep|coh|wed/.test(x.k))g=[subj.length===1&&(subj[0]===C||S.u.some(u=>u.m.includes(subj[0])&&u.m.includes(cur.at(-1))))?subj[0]:single(),cur.at(-1)];
+      act(x,g);closed=true}}
+   if(any){if(has){last=cur.length?cur:last;subj=firstSubj||[hv??C];lastObj=true}else if(cur.length){if(!(cur.length===1&&cur[0]===C&&wth))last=cur;subj=cur;lastObj=false}}
+   if(marr&&!marr.done&&!marr.ask){marr.ask=1}});
+  if(marr&&!marr.done&&!marr.every(u=>fixed.has(u)))asks.push([marr,marr.un])});
+ names();asks.forEach(([m,t])=>m.every(u=>fixed.has(u))||un.push(t));
+ if(Object.values(S.p).some(p=>p.home&&p.id!==C)){P(C).home=1;S.solo=0}
+ return[...new Set(un)]}
 let ask=null,dic=null,ctl=null;
 const say=(t,list=[])=>{const R=$('res');R.textContent='';if(t){const p=document.createElement('p');p.textContent=t;R.append(p)}if(list.length){const u=document.createElement('ul');list.forEach(x=>{const l=document.createElement('li');l.textContent=x;u.append(l)});R.append(u)}};
 const ERR={rate_limited:'目前用量已達上限或太頻繁，請稍後再試。',not_granted:'尚未允許這個頁面使用 Claude，重新整理後可再次同意。',session_expired:'登入已過期，請重新登入 Claude。',refused:'這段文字無法分析，請調整後再試。',invalid_json:'分析結果不完整，請再按一次，或把文字分段。',prompt_too_large:'文字太長，請分段輸入。',sampling_disabled:'這個帳號無法使用文字分析，仍可用下方選項繪製。'};
@@ -571,7 +733,8 @@ async function run(){
  const text=$('txt').value.trim();if(!text){say('請先輸入或說出家庭狀況。');$('txt').focus();return}
  if(dic?.active())await dic.stop().catch(()=>{});
  const full=$('txt').value.trim();
- if(!ask){say('這個瀏覽環境無法使用文字分析。請登入 Claude 後從分享連結開啟，或用下方選項繪製。');return}
+ if(!ask){let un;const n0=Object.keys(S.p).length;S.text=full;auto=true;commit(()=>{un=rules(full)});const n1=Object.keys(S.p).length;
+  say(`已更新家系圖，${n1>n0?`新增 ${n1-n0} 位成員，`:''}目前共 ${n1} 位。`+(un.length?'以下請確認，可用下方選項補上：':'不對可按「復原」。'),un);return}
  if(ctl)return;
  const q=prompt(full);
  const before=JSON.stringify([S.p,S.u]),cur=S.c;
